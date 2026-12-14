@@ -61,11 +61,6 @@ def depositSpec (b n : Int) : Bool × Int := if 0 < n then (true, b + n) else (f
 /-- `withdraw(n)` の仕様: 受け付けたか と 新しい残高。 -/
 def withdrawSpec (b n : Int) : Bool × Int := if 0 < n ∧ n ≤ b then (true, b - n) else (false, b)
 
-/-- `let _ ← x; pure v` は simp で `(fun _ => v) <$> x` になる。それを実行の形に戻す。 -/
-theorem map_run {α β : Type} (f : α → β) (x : RubyM α) (c : Ctx) (st : St) :
-    (f <$> x) c st = bindO (x c st) (fun a s => (.ok (f a), s)) := by
-  rw [← bind_pure_comp]; rfl
-
 /-- 残高を書き換えた状態は `Moved` を満たす。 -/
 theorem moved_set {st : St} {r : Nat} {fs : List (String × Value)} (hf : fieldsGet st.heap r = some fs) (b' : Int) :
     Moved st { st with heap := st.heap.set r (.fields (Env.set fs "@balance" (.int b'))) } r b' := by
