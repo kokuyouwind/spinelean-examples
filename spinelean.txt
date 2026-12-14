@@ -4,7 +4,9 @@
 lib/account.rb Account
 lib/array_loops.rb ArrayLoops
 lib/array_mutate.rb ArrayMutate
+lib/cart.rb Cart
 lib/clamp.rb Clamp
 lib/interval.rb Interval
+lib/shapes.rb Shapes
 lib/text_tools.rb TextTools
 lib/word_count.rb WordCount
