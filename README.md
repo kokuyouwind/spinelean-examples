@@ -27,6 +27,29 @@ end
 
 The theorem `program_output` (the whole script prints `5`, `0`, `10`) is generated and proved automatically.
 
+## The example with loops: `lib/array_loops.rb`
+
+```ruby
+def sum_of(a)
+  s = 0
+  i = 0
+  while i < a.size
+    s = s + a[i]
+    i = i + 1
+  end
+  s
+end
+```
+
+The file also has `max_of(a)` (a `while` loop that keeps the largest element so far, `nil` for an empty array) and `count_at_least(a, t)` (counts with `a.each do |x| ... end`, writing to a local variable outside the block). [`Proofs/Specs/ArrayLoops.lean`](Proofs/Specs/ArrayLoops.lean) proves, for **every** integer array `xs`:
+
+- `sum_of_call`: `sum_of(a)` returns `xs.sum` without changing any state. In Spinel mode (64-bit integers) it assumes that the partial sums fit; `sum_of_call_cruby` drops that assumption for CRuby mode.
+- `max_of_call`: `max_of(a)` returns `nil` for an empty array, otherwise `xs.max?` (Lean's own maximum).
+- `max_of_is_max`: for a non-empty array, the result `r` is an element of `xs`, and every element is `≤ r`.
+- `count_at_least_call`: `count_at_least(a, t)` returns the number of elements `≥ t`.
+
+Each loop proof states a loop invariant: "after `i` steps, the local variables hold the result for the first `i` elements" (`whileM_inv_eq` for `while`, `each_arr_inv` for `each`). The array is passed as a heap address `a` that holds the integers `xs`. The assumption `xs.length < c.fuel` says that the evaluator's loop bound is large enough; it does not limit the Ruby code.
+
 ## Layout
 
 | Path | What | Edit by hand? |
