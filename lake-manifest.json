@@ -1,0 +1,16 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages":
+ [{"url": "https://github.com/kokuyouwind/spinelean",
+   "type": "git",
+   "subDir": "lean",
+   "scope": "",
+   "rev": "c61f8588230f446201c0f058a329068b1e3aee4a",
+   "name": "spinelean",
+   "manifestFile": "lake-manifest.json",
+   "inputRev": "c61f8588230f446201c0f058a329068b1e3aee4a",
+   "inherited": false,
+   "configFile": "lakefile.toml"}],
+ "name": "spinelean_examples",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}
