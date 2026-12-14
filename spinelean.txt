@@ -7,6 +7,8 @@ lib/array_mutate.rb ArrayMutate
 lib/cart.rb Cart
 lib/clamp.rb Clamp
 lib/interval.rb Interval
+lib/measure.rb Measure
 lib/shapes.rb Shapes
+lib/stock.rb Stock
 lib/text_tools.rb TextTools
 lib/word_count.rb WordCount

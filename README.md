@@ -244,6 +244,53 @@ An `Item` is a value object; a `Cart` holds the heap address `a` of its `@items`
 - `add_call`: `add(item)` appends the item to the array at `a` and returns the new number of items; nothing else changes.
 - `subtotal_call`, `total_call`, `count_call`: `subtotal` is `price * qty`, `total` is `totalSpec items` (the sum of the subtotals) and `count` is `countSpec items` (the sum of the quantities), without changing any state. `totalSpec_add` and `countSpec_add` add that adding an item raises them by its subtotal and its quantity.
 
+## The example with a module: `lib/measure.rb`
+
+The module `Measure` defines `fits_in?(limit)`, `longer_than?(other)` and `scaled(n)`. Each of them uses only `size` of `self` and of the argument. `Segment` (`size` is `hi - lo`) and `Word` (`size` is the number of characters) include it.
+
+spinelean models `include` by copying the module's methods under the class's name (the body of `Segment#fits_in?` is the body of `Measure#fits_in?`). So the contract the module relies on is written as `SizeIs` (in every state, `size` returns `n` and changes nothing), and the module's methods are proved once for **an object of any class that includes `Measure`** (`fits_in_run`, `longer_than_run`, `scaled_run`). [`Proofs/Specs/Measure.lean`](Proofs/Specs/Measure.lean) proves (in Spinel mode, the ends, the factor and the length are at most 2^30, `Small`):
+
+- `segment_size`, `word_size`: the `size` of `Segment` and `Word` keeps the contract (`hi - lo` and the length).
+- `segment_new`, `word_new`: the values that `Segment.new(lo, hi)` and `Word.new(t)` build.
+- `segment_fits_in`, `word_fits_in`, `segment_scaled`, `word_scaled`: each class's theorem only passes that class's `size` to the module's theorem.
+- `segment_longer_than_word`, `word_longer_than_segment`: objects of different classes compare by `size`. `longer_than_asymm` adds that both cannot be true.
+
+## The example that changes heap objects in an array: `lib/stock.rb`
+
+```ruby
+class Stock
+  attr_accessor :qty
+  # initialize(qty) sets @qty
+end
+
+class Product < Stock
+  attr_reader :price
+  # initialize(price, qty) calls super(qty) and sets @price
+
+  def value
+    price * qty
+  end
+end
+
+class Shelf
+  # initialize sets @items = [], add(item) pushes like Cart#add
+
+  def restock(n)
+    @items.each { |item| item.qty = item.qty + n }
+    nil
+  end
+  # total adds up item.value like Cart#total
+end
+```
+
+`Stock` has a writer, so its objects live on the heap. `Product` writes nothing itself, but `super(qty)` runs the parent's `initialize`, which moves the new object to the heap, so a `Product` is a reference to a heap address `r`. `restock` changes the products that the array elements point to, not the array. The contents of a shelf are a list `items` of `(address, price, qty)`: the array at `a` holds `refs items` and each address holds `ProdAt`. The same product must not be in the shelf twice (`Nodup`), because `restock` would add `n` to it twice. [`Proofs/Specs/Stock.lean`](Proofs/Specs/Stock.lean) proves (in Spinel mode, the number of products, the prices, the quantities and `n` are at most 2^20, `Small`):
+
+- `stock_init_run`, `product_new`: `Product.new(p, q)` puts an object with `@price` and `@qty` at the end of the heap and returns a reference to it.
+- `qty_read`, `qty_write`, `price_read`, `value_call`: the inherited `qty` and `qty=` read and write the object at `r`; `value` is `price * qty`.
+- `add_call`: `add(item)` appends a reference to the array at `a`.
+- `restock_call`: after `restock(n)`, every product has `n` more in stock (`bump n`), and the array, the other addresses, the output and the local variables are unchanged. The proof uses the invariant `RestockInv` (the state after the first `i` products).
+- `total_call`: `total` is `totalSpec items`, the sum of `price * qty`, and changes nothing. `totalSpec_bump` adds that after `restock(n)` it grows by `n` times the sum of the prices.
+
 ## Layout
 
 | Path | What | Edit by hand? |

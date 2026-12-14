@@ -123,6 +123,34 @@ spinelean は継承を「親のメソッドを子のクラスの名前で写す�
 - `add_call`: `add(item)` は番地 `a` の配列の末尾に商品を足し、足したあとの商品の数を返す（ほかは変えない）
 - `subtotal_call`・`total_call`・`count_call`: `subtotal` は `price * qty`、`total` は小計の合計 `totalSpec items`、`count` は個数の合計 `countSpec items`（状態は変えない）。`totalSpec_add`・`countSpec_add` で、商品を足すと合計はその小計・個数だけ増える
 
+## モジュールを include する例: `lib/measure.rb`
+
+モジュール `Measure` は `fits_in?(limit)`・`longer_than?(other)`・`scaled(n)` を持ち、どれも `self` と引数の `size` だけを使います。
+区間 `Segment`（`size` は `hi - lo`）と単語 `Word`（`size` は文字数）がそれを `include` します。
+spinelean は include を「モジュールのメソッドをクラスの名前で写す」形で表すので（`Segment#fits_in?` の本体は `Measure#fits_in?` の本体）、
+モジュールが頼る約束を `SizeIs`（どの状態でも `size` が状態を変えずに `n` を返す）と書き、モジュールのメソッドの動きを
+**`Measure` を include したどのクラスのオブジェクトでも**の形で一度示します（`fits_in_run`・`longer_than_run`・`scaled_run`）。
+[`Proofs/Specs/Measure.lean`](Proofs/Specs/Measure.lean) で次を証明しています（Spinel モードでは区間の端・倍率・文字数の絶対値が 2^30 以下。`Small`）。
+
+- `segment_size`・`word_size`: `Segment` と `Word` の `size` が約束を守る（`hi - lo` と文字数）
+- `segment_new`・`word_new`: `Segment.new(lo, hi)`・`Word.new(t)` が作る値
+- `segment_fits_in`・`word_fits_in`・`segment_scaled`・`word_scaled`: クラスごとの定理は、モジュールの定理にそのクラスの `size` を渡すだけ
+- `segment_longer_than_word`・`word_longer_than_segment`: 別のクラスのオブジェクトとも `size` どうしで比べる。`longer_than_asymm` で両方 true にはならない
+
+## ヒープに置いたオブジェクトを配列に入れて書き換える例: `lib/stock.rb`
+
+`attr_accessor :qty` を持つ `Stock` と、それを継承して単価を足す `Product`（initialize で `super(qty)`）を、棚 `Shelf` の配列 `@items` に入れます。
+`restock(n)` は `@items.each { |item| item.qty = item.qty + n }` で、配列ではなく要素が指す品物を書き換えます。
+`Stock` が書き換えのメソッドを持つので、`super(qty)` で呼ばれる親の initialize がオブジェクトをヒープに移し、`Product` のオブジェクトはヒープの番地 `r` への参照になります。
+棚の中身は品物の番地・単価・在庫の数の組のリスト `items` で表し（番地 `a` の配列が `refs items`、各番地に `ProdAt`）、同じ品物を2回入れないこと（`Nodup`）を前提にします。
+[`Proofs/Specs/Stock.lean`](Proofs/Specs/Stock.lean) で次を証明しています（Spinel モードでは品物の数・単価・在庫の数・足す数の絶対値が 2^20 以下。`Small`）。
+
+- `stock_init_run`・`product_new`: `Product.new(p, q)` はヒープの末尾に `@price`・`@qty` を持つオブジェクトを置き、その番地への参照を返す
+- `qty_read`・`qty_write`・`price_read`・`value_call`: 親から受け継いだ `qty`・`qty=` が番地 `r` のオブジェクトを読み書きする。`value` は `price * qty`
+- `add_call`: `add(item)` は番地 `a` の配列の末尾に品物への参照を足す
+- `restock_call`: `restock(n)` のあと、どの品物も在庫が `n` 増え（`bump n`）、配列・品物でない番地・出力・ローカル変数は変わらない。証明は「`i` 個目まで足した状態」の不変条件 `RestockInv`
+- `total_call`: `total` は在庫の金額の合計 `totalSpec items`（状態は変えない）。`totalSpec_bump` で、`restock(n)` のあとは単価の合計 × `n` だけ増える
+
 ## 使い方
 
 Ruby と証明の結びつけは `spinelean.txt` のモジュール名だけで、Ruby にコメントなどは足しません。Ruby を書き換えると `gen --check` が落ちるので `gen` で作り直し、
