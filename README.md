@@ -74,6 +74,45 @@ The file also has `double_all(a)` (`a[i] = a[i] * 2` in a `while` loop), `swap(a
 
 Each loop invariant describes the heap after `i` steps, for example "the first `i` pairs from both ends are swapped" (`RevUpTo`). The inner loop of the insertion sort uses "the first `j` elements are untouched, slot `j` holds any value, and every element after it is larger than `v`".
 
+## The example that counts words with a Hash: `lib/word_count.rb`
+
+```ruby
+def word_count(s)
+  counts = Hash.new(0)
+  s.split.each { |w| counts[w] += 1 }
+  counts
+end
+```
+
+The file also has `most_frequent(counts)` (walks the Hash with `each` and keeps the word with the largest count so far; on a tie the earlier word wins, and it returns `nil` for an empty Hash). A Hash lives on the heap, so `word_count` returns a new heap address, and its spec says what was appended to the heap. [`Proofs/Specs/WordCount.lean`](Proofs/Specs/WordCount.lean) proves, for **every** string `s` (its words are `strSplit s none`, the semantics of `s.split`):
+
+- `word_count_call`: the call returns the Hash at `st.heap.length`, and the heap gains that Hash (entries `wordTally ws`, the words in first-seen order with their counts, default `0`) and the array that `split` made. In Spinel mode it assumes that the number of words fits in 64 bits.
+- `wordTally_count`: the count of a word `w` in `wordTally ws` is `ws.count w`, the number of times `w` occurs.
+- `most_frequent_call`: for a Hash whose entries are words and counts, the call returns the word picked by `best ps` (a `foldl` that only replaces on a strictly larger count) and changes no state.
+- `most_frequent_word_count`: calling `word_count(s)` and then `most_frequent` on the result returns a word of `s` that occurs at least as often as every other word, or `nil` exactly when `s` has no words.
+
+The `each` loops are proved with `each_arr_inv` (over the array from `split`) and `each_hash_inv` (over the Hash entries).
+
+## The example that works on strings: `lib/text_tools.rb`
+
+```ruby
+def count_vowels(s)
+  n = 0
+  s.each_char do |ch|
+    if "aeiou".include?(ch)
+      n = n + 1
+    end
+  end
+  n
+end
+```
+
+The file also has `palindrome?(s)` (`downcase`, then compare with `reverse`) and `initials(s)` (joins `w[0].upcase` for each word of `s.split`). Strings are passed as values, not heap objects. `downcase` and `upcase` are defined in the semantics only for ASCII strings, so those specs assume `isAscii s = true`. [`Proofs/Specs/TextTools.lean`](Proofs/Specs/TextTools.lean) proves, for **every** string `s`:
+
+- `palindrome_call`: returns `true` exactly when `lower s` (the characters made lowercase) reads the same backwards.
+- `count_vowels_call`: returns the number of characters of `s` that are `a`, `e`, `i`, `o` or `u` (`vowels s.toList`). The loop invariant is "after `i` characters, `n` is the number of vowels among the first `i`" (`each_char_inv`).
+- `initials_call`: returns the first letter of each word, made uppercase, joined (`initialsOf`). The proof uses that `split` never yields an empty word (`strSplit_words`), so `w[0]` is one character, and that every character of a word comes from `s` (`splitWs_mem`), so it is ASCII.
+
 ## Layout
 
 | Path | What | Edit by hand? |

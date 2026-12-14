@@ -47,6 +47,31 @@
 ループの不変条件は「`i` 回まわったあとのヒープ」で書きます（たとえば反転は「両端から `i` 組を入れ替えた」`RevUpTo`）。
 挿入ソートの中の while は「前の `j` 個はそのまま、`j` 番目は空き（値は何でもよい）、その後ろは `v` より大きい」です。
 
+## Hash で単語を数える例: `lib/word_count.rb`
+
+文字列を `split` で単語に分け、`Hash.new(0)` と `counts[w] += 1` で単語ごとの出現回数を数える `word_count(s)` と、
+数えた Hash を `each` で読んで回数がいちばん多い単語を返す `most_frequent(counts)`（同じ回数なら先に出てきた単語。空なら nil）を書いています。
+Hash はヒープに置かれるので、`word_count` の仕様は「呼んだあとのヒープの末尾に何が足されたか」で書きます。
+[`Proofs/Specs/WordCount.lean`](Proofs/Specs/WordCount.lean) で、**どの文字列** `s` についても次を証明しています（単語の列は `s.split` の意味論 `strSplit s none`）。
+
+- `word_count_call`: 番地 `st.heap.length` の Hash を返し、ヒープの末尾にその Hash（組は `wordTally ws`。最初に出てきた順の単語と回数、既定値は 0）と `split` が作った配列が足される。Spinel モードでは単語の数が 64 ビットに収まることを前提にする
+- `wordTally_count`: `wordTally ws` での単語 `w` の回数は `ws.count w`（`w` の出現回数）
+- `most_frequent_call`: 組が単語と回数の Hash について、`best ps`（回数が大きいときだけ取り替える `foldl`）の単語を返し、状態を変えない
+- `most_frequent_word_count`: `word_count(s)` の結果に `most_frequent` を呼ぶと、`s` の単語のうち出現回数がどの単語以上のものを返す。nil になるのは `s` に単語がないときだけ
+
+each のループは `each_arr_inv`（`split` の配列）と `each_hash_inv`（Hash の組）で証明しています。
+
+## 文字列を処理する例: `lib/text_tools.rb`
+
+大文字と小文字を区別せずに回文かを調べる `palindrome?(s)`（`downcase` と `reverse`）、`each_char` で母音を数える `count_vowels(s)`、
+`split` した単語の頭文字を `upcase` してつなぐ `initials(s)` を書いています。文字列はヒープではなく値として渡ります。
+`downcase`・`upcase` は ASCII の文字列だけが意味論の対象なので、その2つの仕様は `isAscii s = true` を前提にします。
+[`Proofs/Specs/TextTools.lean`](Proofs/Specs/TextTools.lean) で、**どの文字列** `s` についても次を証明しています。
+
+- `palindrome_call`: 小文字にした文字の列 `lower s` が逆から読んでも同じときだけ true を返す
+- `count_vowels_call`: `s` の文字のうち a・e・i・o・u の数（`vowels s.toList`）を返す。不変条件は「前から `i` 文字の母音の数」（`each_char_inv`）
+- `initials_call`: 単語の頭文字を大文字にしてつないだもの（`initialsOf`）を返す。`split` の単語は空でない（`strSplit_words`）ので `w[0]` は1文字で、単語の文字はどれも `s` の文字（`splitWs_mem`）なので ASCII
+
 ## 使い方
 
 Ruby と証明の結びつけは `spinelean.txt` のモジュール名だけで、Ruby にコメントなどは足しません。Ruby を書き換えると `gen --check` が落ちるので `gen` で作り直し、

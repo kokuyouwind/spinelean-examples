@@ -4,3 +4,5 @@
 lib/array_loops.rb ArrayLoops
 lib/array_mutate.rb ArrayMutate
 lib/clamp.rb Clamp
+lib/text_tools.rb TextTools
+lib/word_count.rb WordCount
