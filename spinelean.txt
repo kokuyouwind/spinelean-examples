@@ -1,8 +1,10 @@
 # 定理の対象にする Ruby のファイルと、生成する Lean のモジュール名（Proofs/Gen/<名前>.lean）。
 # 1行に「パス モジュール名 [output-by-spec]」。bin/spinelean add が行を足す。
 # このファイルがあるディレクトリが、spinelean のプロジェクトの根になる
+lib/account.rb Account
 lib/array_loops.rb ArrayLoops
 lib/array_mutate.rb ArrayMutate
 lib/clamp.rb Clamp
+lib/interval.rb Interval
 lib/text_tools.rb TextTools
 lib/word_count.rb WordCount

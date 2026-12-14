@@ -113,6 +113,58 @@ The file also has `palindrome?(s)` (`downcase`, then compare with `reverse`) and
 - `count_vowels_call`: returns the number of characters of `s` that are `a`, `e`, `i`, `o` or `u` (`vowels s.toList`). The loop invariant is "after `i` characters, `n` is the number of vowels among the first `i`" (`each_char_inv`).
 - `initials_call`: returns the first letter of each word, made uppercase, joined (`initialsOf`). The proof uses that `split` never yields an empty word (`strSplit_words`), so `w[0]` is one character, and that every character of a word comes from `s` (`splitWs_mem`), so it is ASCII.
 
+## The example with a class that changes its instance variables: `lib/account.rb`
+
+```ruby
+class Account
+  attr_reader :balance
+
+  def initialize(balance)
+    @balance = balance
+  end
+
+  def withdraw(n)
+    if n > 0 && n <= @balance
+      @balance = @balance - n
+      true
+    else
+      false
+    end
+  end
+  # ...
+end
+```
+
+The class also has `deposit(n)` (accepts only a positive amount) and `transfer(to, n)` (calls `withdraw(n)` on itself, then `to.deposit(n)` on the other account only if the withdrawal went through). Because `@balance` changes outside `initialize`, each `Account` lives on the heap: an account is a heap address `r` whose `@balance` is the integer `b` (`BalanceAt st.heap r b`). Each spec says what the method returns and what the balance is after the call, and that nothing else changes (`Moved`). [`Proofs/Specs/Account.lean`](Proofs/Specs/Account.lean) proves, for **every** balance and amount:
+
+- `deposit_call`: returns `(depositSpec b n).1` and leaves the balance at `(depositSpec b n).2`, that is `b + n` and `true` if `n > 0`, otherwise `b` and `false`. In Spinel mode it assumes that `b + n` fits in 64 bits.
+- `withdraw_call`: the same with `withdrawSpec`: `b - n` and `true` if `0 < n ≤ b`, otherwise nothing changes. `withdraw_nonneg` adds that a balance that is `≥ 0` stays `≥ 0`.
+- `transfer_call`: for two different accounts `r` and `s`, returns `(transferSpec b1 b2 n).1` and leaves the balances at `(transferSpec b1 b2 n).2`. The proof reuses `withdraw_call` and `deposit_call` for the two calls inside. `transfer_total` adds that the sum of the two balances does not change, and `transfer_nonneg` that no balance goes below zero.
+
+## The example with a Struct: `lib/interval.rb`
+
+```ruby
+Interval = Struct.new(:lo, :hi) do
+  def include?(x)
+    lo <= x && x <= hi
+  end
+
+  def shift!(d)
+    self.lo = lo + d
+    self.hi = hi + d
+    self
+  end
+  # ...
+end
+```
+
+The block also defines `width` (`hi - lo`) and `cover!(x)` (moves `lo` or `hi` so that the interval contains `x`). The members are read with `lo` and written with `self.lo = ...`, which are the reader and writer methods that `Struct.new` defines. spinelean's `struct_reader_call` and `struct_writer_call` turn those calls into reading and writing the fields `@lo` and `@hi`. An interval is a heap address `a` whose members are `lo` and `hi` (`IntervalAt st.heap a lo hi`). [`Proofs/Specs/Interval.lean`](Proofs/Specs/Interval.lean) proves, for **every** pair of integers:
+
+- `include_call`: `include?(x)` returns `lo ≤ x ∧ x ≤ hi` without changing any state.
+- `width_call`: `width` returns `hi - lo` without changing any state.
+- `shift_call`: `shift!(d)` returns the interval itself and makes it `[lo + d, hi + d]`; nothing else changes (`Changed`). `shift_width` and `shift_include` add that the width stays the same and that `y + d` is in the new interval exactly when `y` was in the old one.
+- `cover_call`: `cover!(x)` returns the interval itself and makes it `coverSpec lo hi x`. `cover_contains` adds that, if `lo ≤ hi`, the new interval contains both `x` and the old interval.
+
 ## Layout
 
 | Path | What | Edit by hand? |

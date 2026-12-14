@@ -72,6 +72,31 @@ each のループは `each_arr_inv`（`split` の配列）と `each_hash_inv`（
 - `count_vowels_call`: `s` の文字のうち a・e・i・o・u の数（`vowels s.toList`）を返す。不変条件は「前から `i` 文字の母音の数」（`each_char_inv`）
 - `initials_call`: 単語の頭文字を大文字にしてつないだもの（`initialsOf`）を返す。`split` の単語は空でない（`strSplit_words`）ので `w[0]` は1文字で、単語の文字はどれも `s` の文字（`splitWs_mem`）なので ASCII
 
+## インスタンス変数を書き換えるクラスの例: `lib/account.rb`
+
+残高 `@balance` を持つクラス `Account` に、正の額だけ受け付ける入金 `deposit(n)`、残高が足りるときだけ減らす出金 `withdraw(n)`、
+自分の `withdraw(n)` が通ったときだけ相手の `to.deposit(n)` を呼ぶ送金 `transfer(to, n)` を書いています（残高は `attr_reader`）。
+`@balance` を `initialize` の外でも書き換えるので、オブジェクトはヒープに置かれます。口座は「番地 `r` のオブジェクトの `@balance` が整数 `b`」
+（`BalanceAt st.heap r b`）として渡し、仕様は「返す値と、呼んだあとの残高。ほかは変わらない」（`Moved`）と書きます。
+[`Proofs/Specs/Account.lean`](Proofs/Specs/Account.lean) で、**どの残高と額**についても次を証明しています。
+
+- `deposit_call`: `n > 0` なら残高を `b + n` にして true、そうでなければ何も変えずに false（`depositSpec`）。Spinel モードでは `b + n` が 64 ビットに収まることを前提にする
+- `withdraw_call`: `0 < n ≤ b` なら残高を `b - n` にして true、そうでなければ何も変えずに false（`withdrawSpec`）。`withdraw_nonneg` で、0 以上の残高は出金しても 0 以上
+- `transfer_call`: 別の口座 `r` から `s` へ送金した結果と2つの残高（`transferSpec`）。中の2つの呼び出しは `withdraw_call`・`deposit_call` をそのまま使う。`transfer_total` で2つの残高の合計は変わらず、`transfer_nonneg` で残高は負にならない
+
+## Struct の例: `lib/interval.rb`
+
+`Interval = Struct.new(:lo, :hi) do ... end` のブロックに、`include?(x)`（`lo <= x && x <= hi`）、`width`（`hi - lo`）、
+区間をずらす `shift!(d)`（`self.lo = lo + d`）、`x` を含むように広げる `cover!(x)` を書いています。`lo` での読み出しと `self.lo = ...` での書き込みは
+`Struct.new` が作るメソッドの呼び出しで、spinelean の `struct_reader_call`・`struct_writer_call` がフィールド `@lo`・`@hi` の読み書きにします。
+区間は「番地 `a` のオブジェクトのメンバーが `lo`・`hi`」（`IntervalAt st.heap a lo hi`）として渡します。
+[`Proofs/Specs/Interval.lean`](Proofs/Specs/Interval.lean) で、**どの整数の組**についても次を証明しています。
+
+- `include_call`: `include?(x)` は `lo ≤ x ∧ x ≤ hi` を返す（状態は変えない）
+- `width_call`: `width` は `hi - lo` を返す（状態は変えない）
+- `shift_call`: `shift!(d)` は自分自身を返し、区間を `[lo + d, hi + d]` にする（ほかは変えない。`Changed`）。`shift_width`・`shift_include` で、幅は変わらず、`y + d` が新しい区間に入るのは `y` が元の区間に入るときだけ
+- `cover_call`: `cover!(x)` は自分自身を返し、区間を `coverSpec lo hi x` にする。`cover_contains` で、`lo ≤ hi` なら新しい区間は `x` と元の区間をどちらも含む
+
 ## 使い方
 
 Ruby と証明の結びつけは `spinelean.txt` のモジュール名だけで、Ruby にコメントなどは足しません。Ruby を書き換えると `gen --check` が落ちるので `gen` で作り直し、
