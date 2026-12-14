@@ -5,7 +5,7 @@ defaultTargets = ["Proofs"]
 [[require]]
 name = "spinelean"
 git = "https://github.com/kokuyouwind/spinelean"
-rev = "5cf2d1c93589b4d0294fbbd350a561acae35e2a0"
+rev = "6edd24e31922da32383f3b14232c8cfe116b2c40"
 subDir = "lean"
 
 # Proofs/Gen/ は bin/spinelean add が作る生成物（手で編集しない）、Proofs/Specs/ は定理（見出しの下を手で書く）
