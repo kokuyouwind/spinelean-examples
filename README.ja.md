@@ -97,6 +97,32 @@ each のループは `each_arr_inv`（`split` の配列）と `each_hash_inv`（
 - `shift_call`: `shift!(d)` は自分自身を返し、区間を `[lo + d, hi + d]` にする（ほかは変えない。`Changed`）。`shift_width`・`shift_include` で、幅は変わらず、`y + d` が新しい区間に入るのは `y` が元の区間に入るときだけ
 - `cover_call`: `cover!(x)` は自分自身を返し、区間を `coverSpec lo hi x` にする。`cover_contains` で、`lo ≤ hi` なら新しい区間は `x` と元の区間をどちらも含む
 
+## 継承の例: `lib/shapes.rb`
+
+長方形 `Rect`（`area`・`perimeter`）を継承した正方形 `Square`（initialize で `super(s, s)` を呼ぶだけ）と、額縁 `Frame`
+（initialize で `super(w, h)` を呼んで `@t` を足し、`area` をオーバーライドして `super - (w - 2 * t) * (h - 2 * t)` にする）です。
+どのクラスも initialize の外でインスタンス変数を書き換えないので、オブジェクトはヒープに置かない値（`.obj "Square" [("@h", h), ("@w", w)]`）になります。
+spinelean は継承を「親のメソッドを子のクラスの名前で写す」形で表すので（`Square#area` の本体は `Rect#area` の本体、`Frame#area` の `super` は
+`Rect#area` を `Frame` のオブジェクトで呼ぶ）、`Rect#area`・`Rect#perimeter`・`Rect#initialize` の本体の動きを**どのクラスのオブジェクトでも**の形で一度示し
+（`area_run`・`perimeter_run`・`rect_init_run`）、クラスごとの定理はそれを使います。
+[`Proofs/Specs/Shapes.lean`](Proofs/Specs/Shapes.lean) で、**どの大きさ**についても次を証明しています（Spinel モードでは大きさの絶対値が 2^29 以下。`Small`）。
+
+- `rect_new`・`square_new`・`frame_new`: `Square.new(s)` は `super(s, s)` で `@w = @h = s` の `Square`、`Frame.new(w, h, t)` は `super(w, h)` で `@w`・`@h` を入れてから `@t`
+- `rect_area`・`square_area`・`square_perimeter`・`frame_perimeter`: 受け継いだメソッドが `w * h`・`s * s`・`4 * s`・`2 * (w + h)` を返す
+- `frame_area`: オーバーライドした `area` は、`super` で得た外側の面積から内側を引いた `frameArea w h t`。`frameArea_eq` で、それは `t * (2 * (w + h - 2 * t))`
+
+## オブジェクトを配列に入れて持つ例: `lib/cart.rb`
+
+単価と個数を持つ値のオブジェクト `Item`（`subtotal` は `price * qty`）を、買い物かご `Cart` の配列 `@items` に入れます。
+`add(item)` は `@items.push(item)` して商品の数を返し、`total`・`count` は `@items.each` で小計・個数を足し上げます。
+`Cart` は配列の番地 `a` を `@items` に持つ値のオブジェクトで、`add` が書き換えるのはヒープの番地 `a` の配列だけです。
+かごの中身は単価と個数の組のリスト `items` で表し（番地 `a` の配列が `itemVals items`）、`total`・`count` は配列の each の不変条件（`each_arr_inv`）で示します。
+[`Proofs/Specs/Cart.lean`](Proofs/Specs/Cart.lean) で、**どの商品のリスト**についても次を証明しています（Spinel モードでは商品の数・単価・個数の絶対値が 2^20 以下。`Small`）。
+
+- `cart_new`: `Cart.new` はヒープの末尾に空の配列を置き、それを指すかごを返す
+- `add_call`: `add(item)` は番地 `a` の配列の末尾に商品を足し、足したあとの商品の数を返す（ほかは変えない）
+- `subtotal_call`・`total_call`・`count_call`: `subtotal` は `price * qty`、`total` は小計の合計 `totalSpec items`、`count` は個数の合計 `countSpec items`（状態は変えない）。`totalSpec_add`・`countSpec_add` で、商品を足すと合計はその小計・個数だけ増える
+
 ## 使い方
 
 Ruby と証明の結びつけは `spinelean.txt` のモジュール名だけで、Ruby にコメントなどは足しません。Ruby を書き換えると `gen --check` が落ちるので `gen` で作り直し、

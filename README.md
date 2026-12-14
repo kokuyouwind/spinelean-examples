@@ -165,6 +165,85 @@ The block also defines `width` (`hi - lo`) and `cover!(x)` (moves `lo` or `hi` s
 - `shift_call`: `shift!(d)` returns the interval itself and makes it `[lo + d, hi + d]`; nothing else changes (`Changed`). `shift_width` and `shift_include` add that the width stays the same and that `y + d` is in the new interval exactly when `y` was in the old one.
 - `cover_call`: `cover!(x)` returns the interval itself and makes it `coverSpec lo hi x`. `cover_contains` adds that, if `lo ≤ hi`, the new interval contains both `x` and the old interval.
 
+## The example with inheritance: `lib/shapes.rb`
+
+```ruby
+class Rect
+  attr_reader :w, :h
+
+  def initialize(w, h)
+    @w = w
+    @h = h
+  end
+
+  def area
+    w * h
+  end
+  # perimeter is 2 * (w + h)
+end
+
+class Square < Rect
+  def initialize(s)
+    super(s, s)
+  end
+end
+
+class Frame < Rect            # only the border of width t
+  attr_reader :t
+  def initialize(w, h, t)
+    super(w, h)
+    @t = t
+  end
+
+  def area
+    super - (w - 2 * t) * (h - 2 * t)
+  end
+end
+```
+
+None of these classes changes an instance variable after `initialize`, so their objects are plain values (`.obj "Square" [("@h", h), ("@w", w)]`), not heap addresses. spinelean represents inheritance by copying the parent's methods into the child under the child's name: `Square#area` has the body of `Rect#area`, and `super` inside `Frame#area` calls `Rect#area` with the `Frame` object. So the proofs show once what the bodies of `Rect#area`, `Rect#perimeter` and `Rect#initialize` do for an object of **any** class (`area_run`, `perimeter_run`, `rect_init_run`), and each class's theorem uses them. [`Proofs/Specs/Shapes.lean`](Proofs/Specs/Shapes.lean) proves, for **every** size (in Spinel mode, sizes up to 2^29 so that every step fits in 64 bits, `Small`):
+
+- `rect_new`, `square_new`, `frame_new`: `Square.new(s)` is a `Square` with `@w = @h = s` (built by `super(s, s)`), and `Frame.new(w, h, t)` sets `@w` and `@h` through `super(w, h)` and then `@t`.
+- `rect_area`, `square_area`, `square_perimeter`, `frame_perimeter`: the inherited methods give `w * h`, `s * s`, `4 * s` and `2 * (w + h)`.
+- `frame_area`: the overriding `area` returns `frameArea w h t`, the outer area minus the inner one; `super` gives the outer area. `frameArea_eq` adds that this equals `t * (2 * (w + h - 2 * t))`.
+
+## The example with objects in an array: `lib/cart.rb`
+
+```ruby
+class Item
+  attr_reader :price, :qty
+  # initialize(price, qty) sets @price and @qty
+
+  def subtotal
+    price * qty
+  end
+end
+
+class Cart
+  def initialize
+    @items = []
+  end
+
+  def add(item)
+    @items.push(item)
+    @items.length
+  end
+
+  def total
+    sum = 0
+    @items.each { |item| sum = sum + item.subtotal }
+    sum
+  end
+  # count adds up qty the same way
+end
+```
+
+An `Item` is a value object; a `Cart` holds the heap address `a` of its `@items` array, and `add` changes only that array. The contents of a cart are a list of `(price, qty)` pairs `items`, and the array at `a` holds `itemVals items`. `total` and `count` are proved with the invariant of `Array#each` (`each_arr_inv`): after `i` items, `sum` is the total of the first `i`. [`Proofs/Specs/Cart.lean`](Proofs/Specs/Cart.lean) proves, for **every** list of items (in Spinel mode, at most 2^20 items with prices and quantities up to 2^20, `Small`):
+
+- `cart_new`: `Cart.new` puts an empty array at the end of the heap and returns a cart that points to it.
+- `add_call`: `add(item)` appends the item to the array at `a` and returns the new number of items; nothing else changes.
+- `subtotal_call`, `total_call`, `count_call`: `subtotal` is `price * qty`, `total` is `totalSpec items` (the sum of the subtotals) and `count` is `countSpec items` (the sum of the quantities), without changing any state. `totalSpec_add` and `countSpec_add` add that adding an item raises them by its subtotal and its quantity.
+
 ## Layout
 
 | Path | What | Edit by hand? |
