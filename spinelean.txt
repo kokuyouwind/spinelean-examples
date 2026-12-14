@@ -2,4 +2,5 @@
 # 1行に「パス モジュール名 [output-by-spec]」。bin/spinelean add が行を足す。
 # このファイルがあるディレクトリが、spinelean のプロジェクトの根になる
 lib/array_loops.rb ArrayLoops
+lib/array_mutate.rb ArrayMutate
 lib/clamp.rb Clamp

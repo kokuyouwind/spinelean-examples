@@ -50,6 +50,30 @@ The file also has `max_of(a)` (a `while` loop that keeps the largest element so 
 
 Each loop proof states a loop invariant: "after `i` steps, the local variables hold the result for the first `i` elements" (`whileM_inv_eq` for `while`, `each_arr_inv` for `each`). The array is passed as a heap address `a` that holds the integers `xs`. The assumption `xs.length < c.fuel` says that the evaluator's loop bound is large enough; it does not limit the Ruby code.
 
+## The example that changes an array in place: `lib/array_mutate.rb`
+
+```ruby
+def reverse_in_place(a)
+  i = 0
+  j = a.size - 1
+  while i < j
+    swap(a, i, j)
+    i = i + 1
+    j = j - 1
+  end
+  a
+end
+```
+
+The file also has `double_all(a)` (`a[i] = a[i] * 2` in a `while` loop), `swap(a, i, j)`, and `insertion_sort(a)` (a `while` loop inside a `while` loop that shifts larger elements right, joined with `&&`). These methods return nothing interesting: what they do is change the heap. So each spec says what the heap is after the call. The array `a` lives at a heap address that holds the integers `xs`, and after the call only that address has changed (`st'.heap = st.heap.set a (.arr (ints ys))`). [`Proofs/Specs/ArrayMutate.lean`](Proofs/Specs/ArrayMutate.lean) proves, for **every** integer array `xs`:
+
+- `double_all_call`: the array becomes `xs.map (· * 2)`. In Spinel mode it assumes that the doubled values fit; `double_all_call_cruby` drops that assumption.
+- `swap_call`: elements `i` and `j` trade places (`swapL zs i j`).
+- `reverse_in_place_call`: the array becomes `xs.reverse`. The proof reuses `swap_call` for the call inside the loop.
+- `insertion_sort_call`: the array becomes `isort xs`, the insertion sort from spinelean's own test programs. `insertion_sort_sorted` adds that the result is sorted and is a permutation of `xs`.
+
+Each loop invariant describes the heap after `i` steps, for example "the first `i` pairs from both ends are swapped" (`RevUpTo`). The inner loop of the insertion sort uses "the first `j` elements are untouched, slot `j` holds any value, and every element after it is larger than `v`".
+
 ## Layout
 
 | Path | What | Edit by hand? |
