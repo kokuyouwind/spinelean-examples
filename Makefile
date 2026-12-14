@@ -4,3 +4,10 @@ SPINELEAN_HOME ?= ../spinelean
 .PHONY: verify
 verify:
 	$(CRUBY) $(SPINELEAN_HOME)/bin/spinelean verify
+
+# 差分のある対象だけ（既定は origin/main から）
+BASE ?= origin/main
+
+.PHONY: verify-changed
+verify-changed:
+	$(CRUBY) $(SPINELEAN_HOME)/bin/spinelean verify --since $(BASE)

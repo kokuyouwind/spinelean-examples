@@ -65,7 +65,8 @@ Run them with `$CRUBY ../spinelean/bin/spinelean <command>` from this directory 
 | `gen [--check]` | regenerate (or just check) `Proofs/Gen/` |
 | `specs` | generated parts match the Ruby, no `sorry` left |
 | `audit` | every theorem uses only `propext`, `Classical.choice`, `Quot.sound`; no `sorry`, `native_decide`, `axiom`, `unsafe` |
-| `verify` | everything above, plus `lake build` and a CRuby / Spinel / Lean-semantics differential run, in one command (use this in CI) |
+| `verify` | everything above, plus `lake build` and a CRuby / Spinel / Lean-semantics differential run, in one command |
+| `verify --since REF` | same, but `lake build` and the differential run are limited to targets changed since `REF` (e.g. `--since origin/main` on a PR, `--since HEAD` locally for uncommitted changes) |
 
 Adding your own proof: `add` a Ruby file, then write theorems under the marker in `Proofs/Specs/<Module>.lean`. The guide is [`docs/spinelean-spec-guide.md`](https://github.com/kokuyouwind/spinelean/blob/main/docs/spinelean-spec-guide.md) in spinelean.
 
