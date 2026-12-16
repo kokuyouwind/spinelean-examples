@@ -4,6 +4,8 @@ English | [日本語](README.ja.md)
 
 Examples of proving properties of Ruby code in **your own repository** with [spinelean](https://github.com/kokuyouwind/spinelean), an unofficial tool for writing Lean 4 proofs about plain Ruby that runs on CRuby and [Spinel](https://github.com/matz/spinel).
 
+> **Status: experimental.** spinelean is under active development, and its Lean definitions and CLI change often. These examples pin one spinelean commit in `lakefile.toml`.
+
 The Ruby files under `lib/` are ordinary Ruby with no annotations. The proofs live next to them under `Proofs/`, and spinelean itself is only a dependency. Nothing here is copied into spinelean.
 
 ## The example: `lib/clamp.rb`
@@ -332,11 +334,19 @@ Run them with `$CRUBY ../spinelean/bin/spinelean <command>` from this directory 
 | `verify` | everything above, plus `lake build` and a CRuby / Spinel / Lean-semantics differential run, in one command |
 | `verify --since REF` | same, but `lake build` and the differential run are limited to targets changed since `REF` (e.g. `--since origin/main` on a PR, `--since HEAD` locally for uncommitted changes) |
 
-Adding your own proof: `add` a Ruby file, then write theorems under the marker in `Proofs/Specs/<Module>.lean`. The guide is [`docs/spinelean-spec-guide.md`](https://github.com/kokuyouwind/spinelean/blob/main/docs/spinelean-spec-guide.md) in spinelean.
+Adding your own proof: `add` a Ruby file, then write theorems under the marker in `Proofs/Specs/<Module>.lean`. The guide is [`docs/spinelean-spec-guide.en.md`](https://github.com/kokuyouwind/spinelean/blob/main/docs/spinelean-spec-guide.en.md) in spinelean.
+
+## CI
+
+[`.github/workflows/verify.yml`](.github/workflows/verify.yml) runs `spinelean verify` with the pinned spinelean commit, CRuby 4.0.4, and Spinel 2026.10.25. On a pull request it builds and runs only the targets changed since `main`. The Lean builds are cached between runs.
 
 ## What is trusted
 
-Lean checks the proofs. The step from Ruby source to the Lean AST (Prism and spinelean's `harness/ast.rb`) and the Lean semantics itself are trusted; the semantics is cross-checked against CRuby and Spinel by differential testing, which `verify` runs on your files. See spinelean's [`docs/trust-boundary.md`](https://github.com/kokuyouwind/spinelean/blob/main/docs/trust-boundary.md).
+Lean checks the proofs. The step from Ruby source to the Lean AST (Prism and spinelean's `harness/ast.rb`) and the Lean semantics itself are trusted; the semantics is cross-checked against CRuby and Spinel by differential testing, which `verify` runs on your files. See spinelean's [`docs/trust-boundary.en.md`](https://github.com/kokuyouwind/spinelean/blob/main/docs/trust-boundary.en.md).
+
+## Contributing
+
+New examples and better proofs are welcome. Run `make verify` before you open a pull request. The proof rules are the same as spinelean's: no `sorry`, no new `axiom`, no `native_decide`, and theorems may depend only on `propext`, `Classical.choice`, and `Quot.sound` (`spinelean audit` checks this). See spinelean's [`CONTRIBUTING.md`](https://github.com/kokuyouwind/spinelean/blob/main/CONTRIBUTING.md).
 
 ## License
 
