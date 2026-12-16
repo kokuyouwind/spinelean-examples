@@ -5,7 +5,7 @@
 [spinelean](https://github.com/kokuyouwind/spinelean)（CRuby と [Spinel](https://github.com/matz/spinel) の両方で動く Ruby に Lean 4 の証明をつける、Spinel の非公式ツール）を使って、
 **自分のリポジトリ**の Ruby のコードの性質を証明する例です。
 
-> **実験段階:** spinelean は開発中で、Lean の定義や CLI はよく変わります。この例は `lakefile.toml` で spinelean の1つのコミットに固定しています。
+> **実験段階:** spinelean は開発中で、Lean の定義や CLI はよく変わります。この例は spinelean 0.1.0 に固定しています（`Gemfile` の gem と、`lakefile.toml` の同じコミット）。
 
 `lib/` の Ruby は注釈のないふつうの Ruby で、証明はその隣の `Proofs/` に置きます。spinelean は依存として使うだけで、このリポジトリの中身は spinelean に入れません。
 
@@ -158,11 +158,13 @@ spinelean は include を「モジュールのメソッドをクラスの名前�
 Ruby と証明の結びつけは `spinelean.txt` のモジュール名だけで、Ruby にコメントなどは足しません。Ruby を書き換えると `gen --check` が落ちるので `gen` で作り直し、
 成り立たなくなった証明は Lean のビルドで落ちます。手順とコマンドは [README.md](README.md) を見てください（`verify` が CI で呼ぶ1本です）。
 
+`bundle install` で spinelean の gem（コマンド）を入れ、`bundle exec spinelean <コマンド>` で使います。gem の版と `lakefile.toml` の rev（その版のタグのコミット）はそろえる必要があり、違うとコマンドが止まります。
+
 最初の `lake build` は spinelean の Lean の部分を全部ビルドするので、数十分かかることがあります。
 
 ## CI と貢献
 
-[`.github/workflows/verify.yml`](.github/workflows/verify.yml) が、固定した spinelean のコミット・CRuby 4.0.4・Spinel 2026.10.25 で `spinelean verify` を流します。プルリクエストでは `main` から変わった対象だけをビルド・実行し、Lean のビルドは実行の間でキャッシュします。
+[`.github/workflows/verify.yml`](.github/workflows/verify.yml) が、spinelean の gem を Bundler で入れ、CRuby 4.0.4・Spinel 2026.10.25 で `spinelean verify` を流します。プルリクエストでは `main` から変わった対象だけをビルド・実行し、Lean のビルドは実行の間でキャッシュします。
 
 新しい例やよりよい証明を歓迎します。プルリクエストの前に `make verify` を流してください。証明の決まりは spinelean と同じです（`sorry`・新しい `axiom`・`native_decide` を使わない。定理が依存してよい公理は `propext`・`Classical.choice`・`Quot.sound` だけで、`spinelean audit` が確かめる）。詳しくは spinelean の [`CONTRIBUTING.ja.md`](https://github.com/kokuyouwind/spinelean/blob/main/CONTRIBUTING.ja.md)。
 

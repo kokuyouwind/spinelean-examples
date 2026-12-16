@@ -4,7 +4,7 @@ English | [日本語](README.ja.md)
 
 Examples of proving properties of Ruby code in **your own repository** with [spinelean](https://github.com/kokuyouwind/spinelean), an unofficial tool for writing Lean 4 proofs about plain Ruby that runs on CRuby and [Spinel](https://github.com/matz/spinel).
 
-> **Status: experimental.** spinelean is under active development, and its Lean definitions and CLI change often. These examples pin one spinelean commit in `lakefile.toml`.
+> **Status: experimental.** spinelean is under active development, and its Lean definitions and CLI change often. These examples pin spinelean 0.1.0: the gem in `Gemfile` and the same commit in `lakefile.toml`.
 
 The Ruby files under `lib/` are ordinary Ruby with no annotations. The proofs live next to them under `Proofs/`, and spinelean itself is only a dependency. Nothing here is copied into spinelean.
 
@@ -301,7 +301,8 @@ end
 | `spinelean.txt` | proof targets (`path Module`) | via `spinelean add` |
 | `Proofs/Gen/<Module>.lean` | the Ruby AST and its readable Lean translation | no (generated) |
 | `Proofs/Specs/<Module>.lean` | theorems; above the marker is generated, below is yours | below the marker |
-| `lakefile.toml` | pins spinelean's Lean part as a Lake git dependency (`rev`) | when upgrading |
+| `Gemfile` | the spinelean gem (the CLI) | when upgrading |
+| `lakefile.toml` | pins spinelean's Lean part as a Lake git dependency (`rev`, the commit of the gem's version tag) | when upgrading |
 
 Ruby and proofs are linked only by the module name in `spinelean.txt`, so the Ruby stays untouched. If you change a Ruby file, `spinelean gen --check` fails until you regenerate (`spinelean gen`), and any proof that no longer holds for the new code fails to build.
 
@@ -310,17 +311,18 @@ Ruby and proofs are linked only by the module name in `spinelean.txt`, so the Ru
 You need a CRuby (4.0.x, for Prism), a [Spinel](https://github.com/matz/spinel) build, and `elan` (the Lean toolchain installs from `lean-toolchain`).
 
 ```sh
-git clone https://github.com/kokuyouwind/spinelean ../spinelean   # check out the commit pinned in lakefile.toml
-(cd ../spinelean/lean && lake build spinel-sem)                   # the semantics CLI used by bin/spinelean
+bundle install                                  # installs the spinelean gem (the CLI)
 export CRUBY=/path/to/ruby SPINEL=/path/to/spinel
-lake build                                                        # first build compiles spinelean's Lean part (slow, see below)
+lake build                                      # fetches spinelean's Lean part and builds it with Proofs/ (slow the first time)
 ```
+
+The gem and the Lake dependency must be the same release: `rev` in `lakefile.toml` is the commit of spinelean's tag `v0.1.0`, and the commands stop if they differ. To upgrade, change both the version in `Gemfile` and `rev`, then run `bundle update spinelean` and `lake update spinelean`.
 
 > The first `lake build` compiles the whole Lean semantics and can take tens of minutes. Later builds only rebuild what changed.
 
 ## Commands
 
-Run them with `$CRUBY ../spinelean/bin/spinelean <command>` from this directory (the directory with `spinelean.txt` is the project root).
+Run them with `bundle exec spinelean <command>` from this directory (the directory with `spinelean.txt` is the project root).
 
 | Command | What it does |
 | --- | --- |
@@ -338,7 +340,7 @@ Adding your own proof: `add` a Ruby file, then write theorems under the marker i
 
 ## CI
 
-[`.github/workflows/verify.yml`](.github/workflows/verify.yml) runs `spinelean verify` with the pinned spinelean commit, CRuby 4.0.4, and Spinel 2026.10.25. On a pull request it builds and runs only the targets changed since `main`. The Lean builds are cached between runs.
+[`.github/workflows/verify.yml`](.github/workflows/verify.yml) installs the spinelean gem with Bundler and runs `spinelean verify` with CRuby 4.0.4, and Spinel 2026.10.25. On a pull request it builds and runs only the targets changed since `main`. The Lean builds are cached between runs.
 
 ## What is trusted
 

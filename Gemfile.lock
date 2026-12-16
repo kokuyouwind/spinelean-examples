@@ -1,0 +1,17 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    spinelean (0.1.0)
+
+PLATFORMS
+  ruby
+  x86_64-linux
+
+DEPENDENCIES
+  spinelean (= 0.1.0)
+
+CHECKSUMS
+  spinelean (0.1.0) sha256=29fe3d9744b81c1155bf98d9061dc1f1ce62fbce36d2290451dc7bf9c0984f49
+
+BUNDLED WITH
+  4.0.10
