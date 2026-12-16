@@ -1,0 +1,104 @@
+# Runs `spinelean verify`: generated Lean is up to date, Specs have no sorry, lake build, axiom audit,
+# and the CRuby / Spinel / Lean-semantics differential run of every target.
+# On a pull request, only the targets changed since main are built and run (`verify --since origin/main`).
+#
+# While the repository is private, the job runs only when started by hand or on a pull request
+# with the `ci` label, so it does not use up the Actions minutes of private repositories.
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CRUBY_VERSION: "4.0.4"
+  SPINEL_REV: "2026.10.25"
+
+jobs:
+  verify:
+    if: >-
+      !github.event.repository.private ||
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.pull_request.labels.*.name, 'ci')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: examples
+          fetch-depth: 0
+
+      # bin/spinelean must be the same commit as the Lake dependency (`rev` in lakefile.toml)
+      - name: Read the pinned spinelean commit
+        id: pin
+        run: echo "rev=$(sed -n 's/^rev = "\(.*\)"/\1/p' examples/lakefile.toml)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: kokuyouwind/spinelean
+          ref: ${{ steps.pin.outputs.rev }}
+          path: spinelean
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ env.CRUBY_VERSION }}
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      # lake rebuilds only what changed since the restored build (it compares content hashes)
+      - name: Restore the Lean builds
+        uses: actions/cache@v4
+        with:
+          path: |
+            examples/.lake
+            spinelean/lean/.lake
+          key: lean-${{ runner.os }}-${{ steps.pin.outputs.rev }}-${{ github.sha }}
+          restore-keys: |
+            lean-${{ runner.os }}-${{ steps.pin.outputs.rev }}-
+            lean-${{ runner.os }}-
+
+      - name: Build spinel-sem (the semantics CLI that bin/spinelean calls)
+        working-directory: spinelean/lean
+        run: lake build spinel-sem
+
+      - name: Restore Spinel
+        id: spinel-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/spinel
+          key: spinel-${{ runner.os }}-${{ env.SPINEL_REV }}-ruby-${{ env.CRUBY_VERSION }}
+
+      - name: Build Spinel
+        if: steps.spinel-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone https://github.com/matz/spinel.git "$RUNNER_TEMP/spinel"
+          cd "$RUNNER_TEMP/spinel"
+          git checkout "$SPINEL_REV"
+          make deps
+          make -j"$(nproc)"
+
+      - name: Verify
+        working-directory: examples
+        env:
+          CRUBY: ruby
+          SPINEL: ${{ runner.temp }}/spinel/bin/spinel
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            make verify-changed CRUBY=ruby SPINELEAN_HOME=../spinelean BASE=origin/${{ github.base_ref }}
+          else
+            make verify CRUBY=ruby SPINELEAN_HOME=../spinelean
+          fi
