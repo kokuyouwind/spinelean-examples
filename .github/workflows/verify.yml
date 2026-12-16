@@ -35,23 +35,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: examples
           fetch-depth: 0
 
-      # bin/spinelean must be the same commit as the Lake dependency (`rev` in lakefile.toml)
-      - name: Read the pinned spinelean commit
-        id: pin
-        run: echo "rev=$(sed -n 's/^rev = "\(.*\)"/\1/p' examples/lakefile.toml)" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/checkout@v4
-        with:
-          repository: kokuyouwind/spinelean
-          ref: ${{ steps.pin.outputs.rev }}
-          path: spinelean
-
+      # Installs the spinelean gem from Gemfile.lock. Its version matches `rev` in lakefile.toml
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: ${{ env.CRUBY_VERSION }}
+          bundler-cache: true
 
       - name: Install elan
         run: |
@@ -59,21 +49,16 @@ jobs:
             | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
+      # Holds spinelean's Lean part (a Lake dependency, with spinel-sem) and Proofs/.
       # lake rebuilds only what changed since the restored build (it compares content hashes)
-      - name: Restore the Lean builds
+      - name: Restore the Lean build
         uses: actions/cache@v4
         with:
-          path: |
-            examples/.lake
-            spinelean/lean/.lake
-          key: lean-${{ runner.os }}-${{ steps.pin.outputs.rev }}-${{ github.sha }}
+          path: .lake
+          key: lean-${{ runner.os }}-${{ hashFiles('lake-manifest.json') }}-${{ github.sha }}
           restore-keys: |
-            lean-${{ runner.os }}-${{ steps.pin.outputs.rev }}-
+            lean-${{ runner.os }}-${{ hashFiles('lake-manifest.json') }}-
             lean-${{ runner.os }}-
-
-      - name: Build spinel-sem (the semantics CLI that bin/spinelean calls)
-        working-directory: spinelean/lean
-        run: lake build spinel-sem
 
       - name: Restore Spinel
         id: spinel-cache
@@ -92,13 +77,12 @@ jobs:
           make -j"$(nproc)"
 
       - name: Verify
-        working-directory: examples
         env:
           CRUBY: ruby
           SPINEL: ${{ runner.temp }}/spinel/bin/spinel
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            make verify-changed CRUBY=ruby SPINELEAN_HOME=../spinelean BASE=origin/${{ github.base_ref }}
+            make verify-changed BASE=origin/${{ github.base_ref }}
           else
-            make verify CRUBY=ruby SPINELEAN_HOME=../spinelean
+            make verify
           fi
