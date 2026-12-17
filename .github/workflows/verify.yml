@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-24.04  # setup-ruby has no CRuby 4.0.4 build for ubuntu-26.04
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -52,7 +52,7 @@ jobs:
       # Holds spinelean's Lean part (a Lake dependency, with spinel-sem) and Proofs/.
       # lake rebuilds only what changed since the restored build (it compares content hashes)
       - name: Restore the Lean build
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .lake
           key: lean-${{ runner.os }}-${{ hashFiles('lake-manifest.json') }}-${{ github.sha }}
@@ -62,7 +62,7 @@ jobs:
 
       - name: Restore Spinel
         id: spinel-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/spinel
           key: spinel-${{ runner.os }}-${{ env.SPINEL_REV }}-ruby-${{ env.CRUBY_VERSION }}
