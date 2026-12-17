@@ -1,0 +1,18 @@
+# GitHub Actions と Gemfile の gem を週1回見て、更新の PR を出す。
+# Lean の依存（lean-toolchain・lakefile の spinelean の rev）は Dependabot が見ない。spinelean の版に合わせて手で上げる。
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: bundler
+    directory: /
+    schedule:
+      interval: weekly
+    # gem の版は lakefile.toml の rev と同時に上げる必要があるので、ここでは自動更新しない
+    ignore:
+      - dependency-name: spinelean
